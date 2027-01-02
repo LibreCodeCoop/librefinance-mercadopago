@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 LibreCode Coop and contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Added on top of the core's tests/ci/compose.yml. The proxy is a closed port:
+# nothing in the lab can reach the real Mercado Pago.
+services:
+  nextcloud:
+    environment:
+      LIBREFINANCE_MERCADOPAGO_SECRETS_DIR: /var/www/mercadopago-secrets
+      LIBREFINANCE_MERCADOPAGO_PROXY: http://127.0.0.1:9
+    volumes:
+      - ${LF_MERCADOPAGO_SOURCE:?}:/var/www/html/custom_apps/librefinance_mercadopago:ro

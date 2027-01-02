@@ -98,3 +98,9 @@ than the day the customer paid.
 composer install
 LIBREFINANCE_CORE_DIR=/path/to/librefinance composer run test:unit
 ```
+
+The integration test runs in a disposable Nextcloud and needs Docker:
+
+```
+LIBREFINANCE_CORE_DIR=/path/to/librefinance LF_NEXTCLOUD_SOURCE=/path/to/nextcloud-server tests/ci/integration.sh
+```
