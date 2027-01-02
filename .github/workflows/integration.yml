@@ -1,0 +1,58 @@
+# SPDX-FileCopyrightText: 2026 LibreCode Coop and contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+name: Integration
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integration-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        nextcloud: [35, 36]
+        database: [pgsql, sqlite, mariadb, mysql]
+    name: Nextcloud ${{ matrix.nextcloud }} / ${{ matrix.database }}
+    steps:
+      - name: Checkout app
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: app
+
+      - name: Checkout LibreFinance core
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          repository: LibreCodeCoop/librefinance
+          ref: main
+          path: librefinance
+
+      # The same server commits the core is tested with.
+      - name: Checkout Nextcloud Server
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          repository: nextcloud/server
+          ref: ${{ matrix.nextcloud == 35 && 'ba900af933e61ffa005315b09d6454bfbbcbcc81' || '7a89690a1ca17aae3113da13070487c191eb1f4b' }}
+          path: server
+          submodules: recursive
+
+      - name: Charge, statement and webhook in a real Nextcloud
+        env:
+          LIBREFINANCE_CORE_DIR: ${{ github.workspace }}/librefinance
+          LF_NEXTCLOUD_SOURCE: ${{ github.workspace }}/server
+          LF_TEST_DATABASE: ${{ matrix.database }}
+        run: app/tests/ci/integration.sh
